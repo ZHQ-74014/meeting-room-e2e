@@ -1,0 +1,39 @@
+name: meeting-room-demo
+
+services:
+  api:
+    build:
+      context: ../meeting-room-api
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 4s
+
+  web:
+    build:
+      context: ../meeting-room-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${MEETING_ROOM_PORT:-8080}:80"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - --quiet
+        - --tries=1
+        - --spider
+        - http://127.0.0.1/
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 3s
